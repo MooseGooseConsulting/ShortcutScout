@@ -22,8 +22,12 @@ public static class OverlayTicker
     /// <summary>Below this the panel counts as invisible for rotation bookkeeping.</summary>
     public const double InvisibleThreshold = 0.001;
 
-    /// <summary>Ceiling while the cursor is on top of the panel and hiding it would confuse.</summary>
-    public const double ObstructedOpacity = 0.14;
+    /// <summary>
+    /// Target while the cursor is on top of the panel and no slot clears it. Zero, not a
+    /// faint value: below <see cref="IdlePolicy.ReadableFloor"/> the text cannot be read, so a
+    /// low opacity is only an obstacle with no reward. The panel gets out of the way instead.
+    /// </summary>
+    public const double ObstructedOpacity = 0.0;
 
     /// <param name="peekRemainingSeconds">
     /// Time left in the current peek, read *after* this tick's triggers ran. Pass 0 when

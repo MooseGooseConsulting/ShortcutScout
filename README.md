@@ -55,7 +55,7 @@ Hidden while you work. Switching to a configured app shows its shortcuts at full
 ### `ambient`
 Always present, but at **0.90** and genuinely readable — the PowerToys model, for when you want a constant reference. It refuses to go below `ReadableFloor`, so it can't drift back into the unreadable middle.
 
-Both modes also stop the panel **moving while it is visible**. Motion onset is the most attention-capturing change a peripheral widget can make, so dodging the cursor now happens only while it's invisible: it simply never appears under the pointer.
+Neither mode puts the panel under the pointer. Every appearance starts from the docked slot furthest from the cursor, and if the cursor comes to the panel during a peek it relocates on the next tick (500 ms). Movement is a jump, not an animation, so it cannot grab the eye on its way. If no slot clears the cursor the panel fades to nothing rather than sit under it at a faint opacity — unreadable text is only an obstacle.
 
 ## Floating text, not a panel
 
@@ -89,21 +89,20 @@ rows shown, peek length, re-show interval, idle threshold, mode and ambient opac
 apply as you drag and are debounced into `config/shortcuts.json`.
 
 Every knob, plus the ones worth adding, is listed in [`docs/CONFIG.md`](docs/CONFIG.md);
-[`docs/README.md`](docs/README.md) says which document is authoritative for what.
+[`docs/README.md`](docs/README.md) says what each document covers, and why the code and the tests decide behaviour.
 
 ## Where it goes
 
-The panel relocates **only while it is invisible**, because motion onset is the most
-attention-capturing thing a peripheral widget can do. Dodging while unseen means it simply
-never appears under the pointer.
+The panel re-runs its placement **on every 500 ms tick**, visible or not, because the one
+moment an overlap matters is while you are reading. It never *appears* under the pointer, and
+if the cursor lands on it during a peek it moves on the next tick. A trapped panel fades out
+instead of staying up at a faint opacity.
 
 It picks the docked slot **furthest from the cursor**, not the nearest free one. The nearest
 escape is a trap: it anchors the panel to whichever corner it started in, so it hops up and
 down one edge forever and sits permanently in the way of whatever you're reading there.
 Jumping to the far side uses the whole screen. A **60 px** hysteresis band stops it twitching
 when the cursor sits on a boundary, and it stays put entirely when nothing is covering it.
-
-`--sample <x> <y> <w> <h>` runs the sampler against any screen rectangle without the overlay, for checking what it sees:
 
 `--sample <x> <y> <w> <h>` runs the sampler against any screen rectangle without the overlay, for checking what it sees:
 
@@ -142,6 +141,8 @@ Human-editable JSON. `config/shortcuts.json` holds the global fallback; `config/
 
 `discovery: true` marks the lesser-known shortcuts that rotation surfaces over time.
 
+The shape of both files is described by [`config/schema/shortcuts.schema.json`](config/schema/shortcuts.schema.json). `DocsTests.ConfigKeys_MatchTheDocsAndTheSchema` fails when a key exists in the code but not in the schema or in `docs/CONFIG.md`.
+
 **Why `priority` and title matching exist:** Devin and ChatGPT run inside Chrome, so the process name is always `chrome`. Their only reliable signal is the window title, and Chrome's own config also matches `"… - Google Chrome"`. A title match beats a process match, and `priority` breaks the remaining tie. Because priority dominates, these configs deliberately leave `process_names` empty — otherwise high priority plus `"chrome"` would hijack every browser window. There's a regression test for exactly that.
 
 Shipped configs: Devin, ChatGPT, Zellij, Claude Code, Chrome, and a global fallback.
@@ -170,7 +171,7 @@ CLI equivalent: `--cli list | show <app> | add <app> <keys> <action> | remove <a
 dotnet test ShortcutScout.sln
 ```
 
-**142 passing**, split into per-concern files under `tests/ShortcutScout.Tests/`, run on every PR by `.github/workflows/ci.yml` (Release build + tests on `windows-latest`). Covers config robustness (a broken file is skipped and named, an edit survives a reload wherever the app was defined, ids that are not plain file names are refused), MCP protocol conformance (no reply to notifications, JSON-RPC error codes, object schemas), log rotation, the rows staying put within one appearance, foreground matching (including Devin/ChatGPT inside Chrome and the browser-hijack regression), priority ordering, config load/save/skip-malformed, the 30s idle boundary, toggle, rotation stability and per-appearance advancement, reveal triggers and their rate limit, the persisted overlay settings round-trip, MCP round-trips through disk, cursor-avoidance geometry — including a sweep of every 40px position across a 1920×1040 work area asserting the panel never lands under the cursor — and the visible-time rotation rules.
+**144 passing**, split into per-concern files under `tests/ShortcutScout.Tests/`, run on every PR by `.github/workflows/ci.yml` (Release build + tests on `windows-latest`). Covers config robustness (a broken file is skipped and named, an edit survives a reload wherever the app was defined, ids that are not plain file names are refused), MCP protocol conformance (no reply to notifications, JSON-RPC error codes, object schemas), log rotation, the rows staying put within one appearance, foreground matching (including Devin/ChatGPT inside Chrome and the browser-hijack regression), priority ordering, config load/save/skip-malformed, the 30s idle boundary, toggle, rotation stability and per-appearance advancement, reveal triggers and their rate limit, the persisted overlay settings round-trip, MCP round-trips through disk, cursor-avoidance geometry — including a sweep of every 40px position across a 1920×1040 work area asserting the panel never lands under the cursor — and the visible-time rotation rules.
 
 ## Verification tooling
 
@@ -205,7 +206,7 @@ Set `SHORTCUTSCOUT_FORCE_IDLE=1` to make the idle appearance reproducible — an
 
 ## What was actually measured
 
-- `dotnet build -c Release`: 0 errors, 0 warnings. `dotnet test`: **142/142**.
+- `dotnet build -c Release`: 0 errors, 0 warnings. `dotnet test`: **144/144**.
 - Window styles on the live process: `0x080800A8` — layered, transparent, topmost, no-activate, tool-window.
 - Run-away: with the panel docked right at `(960,646)`, moving the cursor to the right side sent it to `(20,20)` — it crosses the screen rather than shuffling along one edge.
 - Idle: trace shows `idle=31s opacity=1.00` and `idle=0s opacity=0.92`, i.e. the 30s threshold drives it.

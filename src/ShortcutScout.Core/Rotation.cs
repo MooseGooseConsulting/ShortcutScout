@@ -3,19 +3,15 @@ namespace ShortcutScout.Core;
 /// <summary>
 /// Gently rotates lesser-known (discovery) shortcuts into view over time.
 ///
-/// The selection only changes once per <see cref="Slot"/>, not on every UI tick,
-/// so the panel is stable to read and then quietly reveals something new.
+/// The selection only changes when the caller's slot changes — once per appearance, or per
+/// <c>rotate_seconds</c> while the panel stays up — never on every UI tick, so the panel is
+/// stable to read and then quietly reveals something new. There is no wall-clock slot here:
+/// the caller owns the counter, because rotation counted in appearances is what fixed the
+/// old 3-minute timer that rotated while nobody was looking.
 /// </summary>
 public sealed class Rotation
 {
     private readonly HashSet<string> _seen = new();
-
-    /// <summary>How long one selection stays on screen before it gently rotates.</summary>
-    public static readonly TimeSpan Slot = TimeSpan.FromMinutes(3);
-
-    /// <summary>Convert elapsed time into a rotation slot index (stable between rotations).</summary>
-    public static long SlotFor(TimeSpan elapsed) =>
-        (long)(elapsed.TotalSeconds / Slot.TotalSeconds);
 
     public IReadOnlyCollection<string> Seen => _seen;
 

@@ -10,7 +10,7 @@ neon-green floating text, dodging the cursor, revealing on window/app switches,
 re-peeks, and idle. See `README.md` for the design rationale and `SPEC.md` for the
 original brief (frozen — do not edit).
 
-## Docs map (`docs/README.md` is authoritative)
+## Docs map (code and tests are the truth; docs describe them)
 
 | File | For |
 |---|---|
@@ -22,6 +22,12 @@ original brief (frozen — do not edit).
 
 A shipped item moves into `README.md`/`CONFIG.md` and leaves `NEXT.md`. Statuses
 live only in `REQUIREMENTS.md` and need re-runnable evidence.
+
+A doc line that contradicts a passing test is a bug in the doc. Change the behaviour
+and its doc line in the same PR, and name the test that proves it.
+`tests/ShortcutScout.Tests/DocsTests.cs` enforces the mechanical part (README's test
+count, the config key names in `CONFIG.md` and `config/schema/shortcuts.schema.json`);
+if it fails, fix the doc, not the test.
 
 ## Build / test / run
 
