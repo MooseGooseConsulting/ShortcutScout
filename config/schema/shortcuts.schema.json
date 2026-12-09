@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MooseGooseConsulting/ShortcutScout/config/schema/shortcuts.schema.json",
+  "title": "ShortcutScout configuration",
+  "description": "Root schema for config/shortcuts.json. One app file (config/apps/<id>.json) is the shape in $defs/app.",
+  "type": "object",
+  "properties": {
+    "overlay": { "$ref": "#/$defs/overlay" },
+    "apps": { "type": "array", "items": { "$ref": "#/$defs/app" } }
+  },
+  "required": ["overlay", "apps"],
+  "additionalProperties": false,
+  "$defs": {
+    "shortcut": {
+      "type": "object",
+      "properties": {
+        "keys": { "type": "string", "minLength": 1 },
+        "action": { "type": "string", "minLength": 1 },
+        "discovery": { "type": "boolean", "default": false },
+        "category": { "type": "string", "default": "General" }
+      },
+      "required": ["keys", "action"],
+      "additionalProperties": false
+    },
+    "app": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "priority": { "type": "integer" },
+        "process_names": { "type": "array", "items": { "type": "string" } },
+        "exe_names": { "type": "array", "items": { "type": "string" } },
+        "title_contains": { "type": "array", "items": { "type": "string" } },
+        "shortcuts": { "type": "array", "items": { "$ref": "#/$defs/shortcut" } }
+      },
+      "required": ["id", "name", "shortcuts"],
+      "additionalProperties": false
+    },
+    "overlay": {
+      "type": "object",
+      "properties": {
+        "mode": { "enum": ["peek", "ambient"] },
+        "idle_threshold_seconds": { "type": "integer", "minimum": 0 },
+        "peek_seconds": { "type": "number", "minimum": 0 },
+        "active_opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "idle_opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fade_in_ms": { "type": "integer", "minimum": 0 },
+        "fade_out_ms": { "type": "integer", "minimum": 0 },
+        "re_peek_seconds": { "type": "integer", "minimum": 0 },
+        "rotate_seconds": { "type": "integer", "minimum": 0 },
+        "font_size": { "type": "number", "minimum": 1 },
+        "width": { "type": "number", "minimum": 1 },
+        "max_rows": { "type": "integer", "minimum": 1, "maximum": 40 },
+        "keys_column_width": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

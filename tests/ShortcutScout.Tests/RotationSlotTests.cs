@@ -2,7 +2,7 @@ using ShortcutScout.Core;
 
 namespace ShortcutScout.Tests;
 
-/// <summary><see cref="Rotation"/> selection per slot, each call on a fresh instance (see RotationTests for carried state).</summary>
+/// <summary><see cref="Rotation"/> selection per slot, each call on a fresh instance (see RotationTests for carried state). There is no wall-clock slot: the caller passes the counter.</summary>
 [TestClass]
 public class RotationSlotTests
 {
@@ -13,9 +13,8 @@ public class RotationSlotTests
             .Select(i => new Shortcut($"K{i}", $"action {i}", Discovery: i % 2 == 0))
             .ToList();
 
-        var slot = Rotation.SlotFor(TimeSpan.FromMinutes(3.5));
-        var first = new Rotation().Select(all, 6, slot);
-        var again = new Rotation().Select(all, 6, slot);
+        var first = new Rotation().Select(all, 6, 4);
+        var again = new Rotation().Select(all, 6, 4);
 
         CollectionAssert.AreEqual(
             first.Select(s => s.Keys).ToList(),
@@ -30,23 +29,13 @@ public class RotationSlotTests
             .Select(i => new Shortcut($"K{i}", $"action {i}", Discovery: i % 2 == 0))
             .ToList();
 
-        var a = new Rotation().Select(all, 6, Rotation.SlotFor(TimeSpan.Zero));
-        var b = new Rotation().Select(all, 6, Rotation.SlotFor(TimeSpan.FromMinutes(3)));
+        var a = new Rotation().Select(all, 6, 0);
+        var b = new Rotation().Select(all, 6, 1);
 
         Assert.AreNotEqual(
             string.Join(",", a.Select(s => s.Keys)),
             string.Join(",", b.Select(s => s.Keys)),
             "the list should gently change when the slot advances");
-    }
-
-    [TestMethod]
-    public void Rotation_SlotAdvancesOnlyEveryThreeMinutes()
-    {
-        Assert.AreEqual(0, Rotation.SlotFor(TimeSpan.FromSeconds(0)));
-        Assert.AreEqual(0, Rotation.SlotFor(TimeSpan.FromSeconds(179)));
-        Assert.AreEqual(1, Rotation.SlotFor(TimeSpan.FromSeconds(180)));
-        Assert.AreEqual(1, Rotation.SlotFor(TimeSpan.FromSeconds(359)));
-        Assert.AreEqual(2, Rotation.SlotFor(TimeSpan.FromSeconds(360)));
     }
 
     [TestMethod]

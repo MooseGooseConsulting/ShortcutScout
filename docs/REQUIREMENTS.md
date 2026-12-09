@@ -13,7 +13,7 @@ Verified on: Windows 11, .NET 8.0.428, 200% DPI display (2880×1800 physical, 14
 | 3 | Discovery — surface shortcuts you don't know exist | **Partial** |
 | 4 | The list gently changes over time | **Met** |
 | 5 | Transparent, topmost, click-through, invisible when off | **Met** |
-| 6 | Run away from the cursor | **Met** (with a caveat) |
+| 6 | Run away from the cursor | **Met** |
 | 7 | Aware of the focused window without stealing focus | **Met** |
 | 8 | Nail the mechanics before the content | **Met** |
 | 9 | Mostly automatic; hotkey only for hiding | **Met** |
@@ -99,7 +99,7 @@ clicks without `WS_EX_TRANSPARENT`.
 The redesign also removed the entire card: there is no panel, header, border or footer, only
 green text, so there is no rectangle to be "in the way" while it is visible.
 
-## 6. Runs away from the cursor — Met, with one deliberate caveat
+## 6. Runs away from the cursor — Met
 
 `OverlayGeometry.Place` picks the docked slot **furthest from the cursor** (3×3 grid, 20 px
 inset, 72 px clearance, 60 px hysteresis) and never places the panel under the pointer.
@@ -107,11 +107,14 @@ inset, 72 px clearance, 60 px hysteresis) and never places the panel under the p
 Live measurement: panel docked right at `(960,646)`; cursor moved to the right side; panel
 relocated to `(20,20)`.
 
-**Caveat:** it only relocates while invisible. Motion onset is the most attention-capturing
-change a peripheral widget can make, so dodging happens while unseen and it simply never
-appears under the pointer. If the cursor lands on it *during* a peek, it stays put until the
-peek ends. That's a deliberate trade, not an oversight — but it does mean "run away from your
-cursor" is true at reveal time, not continuously.
+`Refresh` re-runs `OverlayGeometry.Place` on every 500 ms tick, visible or not, so "run away
+from your cursor" is true continuously, not only at reveal time. A reveal always starts from
+a slot that clears the cursor; if the cursor arrives during a peek the panel relocates on the
+next tick. When no slot clears the cursor, `OverlayTicker.ObstructedOpacity` drops the target
+to `0` and the panel fades out — legible or absent, never a faint obstacle under the pointer.
+
+Evidence: `Tick_HidesWhileObstructed_AndSkipsRotationWhileHidden`, and the live trace, which
+logs cursor and placement every tick (`SHORTCUTSCOUT_TRACE=1`).
 
 ## 7. Aware of the focused window without stealing focus — Met
 
@@ -125,7 +128,9 @@ The hard parts were built and measured before content: layered/click-through win
 detection via `GetLastInputInfo`, fade in 200 ms / out 180 ms (leaving needs less attention
 than arriving), backdrop sampling off the UI thread, and geometry with hysteresis.
 `IdlePolicy` is unit-tested to prove no mode can produce an unreadable half-opacity
-(`NoMode_ProducesAnUnreadableMidOpacity`).
+(`NoMode_ProducesAnUnreadableMidOpacity`), and `OverlayTicker` is swept over every mode, idle
+value, peek state and obstructed flag by `Tick_NeverReturnsAnUnreadableMidOpacity` — the
+obstructed clamp used to return `0.14`, which that test would have caught.
 
 ## 9. Mostly automatic; the hotkey is only occasional — Met
 
@@ -177,8 +182,10 @@ Reproduce with `SHORTCUTSCOUT_FORCE_IDLE=1`, since real input can't be faked.
 
 JSON on disk, no database: `config/shortcuts.json` (overlay settings + global app) and one
 file per app in `config/apps/`. Malformed files are skipped rather than fatal
-(`Config_SkipsMalformedFilesInsteadOfCrashing`), and there's a JSON Schema-shaped contract in
-the README. `reload_config` picks up edits without a restart.
+(`Config_SkipsMalformedFilesInsteadOfCrashing`), and the shape of both file kinds is described
+by `config/schema/shortcuts.schema.json`. `DocsTests.ConfigKeys_MatchTheDocsAndTheSchema` fails
+when the schema, `docs/CONFIG.md` and the code disagree. `reload_config` picks up edits without
+a restart.
 
 ## 12. Easy MCP / agent integration — Met
 
